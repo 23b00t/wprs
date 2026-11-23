@@ -520,6 +520,14 @@ fn accept_loop<ST, RT>(
             other_end_connected.store(false, Ordering::Relaxed);
             let write_thread_result = utils::join_unwrap(write_thread);
             debug!("write thread joined: {write_thread_result:?}");
+            // Messages queued for the connection that just ended must not reach the
+            // next wprsc: they refer to its state (granted buffers announced to the
+            // old wprsc, raw buffers whose partner message was lost). Sends are
+            // discarded while other_end_connected is false, so nothing new arrives.
+            let stale = write_channel_rx.try_iter().count();
+            if stale > 0 {
+                info!("dropped {stale} messages queued for the previous client");
+            }
             // The usual reason for the read/write threads terminating will be the
             // client disconnect and closing the socket, but they may have
             // terminated because the client sent us bad data and we had an error
