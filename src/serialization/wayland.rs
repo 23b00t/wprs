@@ -385,6 +385,7 @@ pub enum KeyboardEvent {
 pub struct AxisScroll {
     pub absolute: f64,
     pub discrete: i32,
+    pub value120: i32,
     pub stop: bool,
 }
 
@@ -393,6 +394,11 @@ impl From<SctkAxisScroll> for AxisScroll {
         Self {
             absolute: axis_scroll.absolute,
             discrete: axis_scroll.discrete,
+            value120: if axis_scroll.value120 != 0 {
+                axis_scroll.value120
+            } else {
+                axis_scroll.discrete * 120
+            },
             stop: axis_scroll.stop,
         }
     }

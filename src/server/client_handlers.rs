@@ -245,8 +245,8 @@ impl WprsServerState {
                     let mut axis_frame = AxisFrame::new(time)
                         .value(Axis::Horizontal, horizontal.absolute)
                         .value(Axis::Vertical, vertical.absolute)
-                        .v120(Axis::Horizontal, horizontal.discrete)
-                        .v120(Axis::Vertical, vertical.discrete);
+                        .v120(Axis::Horizontal, horizontal.value120)
+                        .v120(Axis::Vertical, vertical.value120);
 
                     if let Some(source) = source {
                         axis_frame = axis_frame.source(source.into());

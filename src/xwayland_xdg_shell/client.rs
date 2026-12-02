@@ -126,6 +126,7 @@ use crate::client_utils::SeatObject;
 use crate::prelude::*;
 use crate::serialization;
 use crate::serialization::geometry::Point;
+use crate::serialization::wayland::AxisScroll;
 use crate::serialization::wayland::BufferMetadata;
 use crate::serialization::wayland::KeyState;
 use crate::xwayland_xdg_shell::compositor::DecorationBehavior;
@@ -959,8 +960,8 @@ impl PointerHandler for WprsState {
                         })
                         .value(Axis::Horizontal, horizontal.absolute)
                         .value(Axis::Vertical, vertical.absolute)
-                        .v120(Axis::Horizontal, horizontal.discrete * 120)
-                        .v120(Axis::Vertical, vertical.discrete * 120),
+                        .v120(Axis::Horizontal, AxisScroll::from(horizontal).value120)
+                        .v120(Axis::Vertical, AxisScroll::from(vertical).value120),
                 ),
             }
         }
