@@ -359,6 +359,15 @@ impl WprsServerState {
                     /* KEY_LEFTSHIFT */ 42, /* KEY_RIGHTSHIFT */ 54,
                 ]);
 
+                // keycodes are the keys held now. No leave came before this
+                // enter if the focused surface was destroyed or the previous
+                // wprsc's connection broke: release what is still pressed,
+                // xkb counts presses (a second one left Super stuck).
+                for keycode in self.pressed_keys.clone() {
+                    self.set_key_state(keycode, KeyState::Released, SERIAL_COUNTER.next_serial())
+                        .location(loc!())?;
+                }
+
                 // We simulate keycodes before focusing since that is what a normal wayland application would see.
                 // Process modifier keys first so that they apply to other held keys.
                 let mut delayed_keycodes = Vec::new();

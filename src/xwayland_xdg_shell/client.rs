@@ -582,6 +582,16 @@ impl KeyboardHandler for WprsState {
                 .ok_or("seat has no keyboard")
         );
 
+        // raw are the keys held now; release what a missing leave left
+        // pressed (see wprsd's Enter)
+        for keycode in self.compositor_state.pressed_keys.clone() {
+            log_and_return!(self.set_key_state(
+                keycode,
+                KeyState::Released,
+                SERIAL_COUNTER.next_serial()
+            ));
+        }
+
         // We simulate keycodes before focusing since that is what a normal wayland application would see.
         // Process modifier keys first so that they apply to other held keys.
         let mut delayed_keycodes = Vec::new();
