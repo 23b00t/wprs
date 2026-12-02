@@ -1225,8 +1225,17 @@ impl WprsServerState {
 }
 
 impl XdgDecorationHandler for WprsServerState {
+    // wprsd draws no decorations; the real compositor (wprsc side) owns them.
+    // Without an answer here an xdg-decoration client (winit/sctk) keeps its
+    // client-side default, draws its own frame and shrinks its content by the
+    // frame size.
     #[instrument(skip(self), level = "debug")]
-    fn new_decoration(&mut self, toplevel: ToplevelSurface) {}
+    fn new_decoration(&mut self, toplevel: ToplevelSurface) {
+        toplevel.with_pending_state(|state| {
+            state.decoration_mode = Some(XdgDecorationMode::ServerSide);
+        });
+        toplevel.send_configure();
+    }
 
     #[instrument(skip(self), level = "debug")]
     fn request_mode(&mut self, toplevel: ToplevelSurface, mode: XdgDecorationMode) {

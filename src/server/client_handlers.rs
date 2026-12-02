@@ -682,6 +682,19 @@ impl WprsServerState {
     fn handle_connect(&mut self) -> Result<()> {
         // TODO: sync client outputs
         self.serializer.set_other_end_connected(true);
+
+        // The previous wprsc never sent its Leave: drop its keyboard focus and
+        // held keys, so the new wprsc's Enter for the same surface sends a real
+        // wl_keyboard.enter again instead of "focus unchanged"
+        if let Ok(keyboard) = self.seat.get_keyboard().location(loc!()) {
+            keyboard.set_focus(self, None, SERIAL_COUNTER.next_serial());
+            data_device::set_data_device_focus(&self.dh, &self.seat, None);
+            primary_selection::set_primary_focus(&self.dh, &self.seat, None);
+            for keycode in self.pressed_keys.clone() {
+                self.set_key_state(keycode, KeyState::Released, SERIAL_COUNTER.next_serial())
+                    .location(loc!())?;
+            }
+        }
         #[cfg(feature = "xen")]
         let mut compressor = {
             // A new wprsc: no buffers mapped yet, it says again whether it can.
@@ -697,14 +710,12 @@ impl WprsServerState {
             })));
 
         self.for_each_surface(|_, surface_data| {
-            let surface_state = surface_data
-                .data_map
-                .get::<LockedSurfaceState>()
-                .unwrap()
-                .0
-                .lock()
-                .unwrap()
-                .clone();
+            // A surface without a commit yet (e.g. a new subsurface) has no
+            // state: nothing to send
+            let Some(locked) = surface_data.data_map.get::<LockedSurfaceState>() else {
+                return;
+            };
+            let surface_state = locked.0.lock().unwrap().clone();
 
             #[cfg(feature = "xen")]
             let surface_state =
